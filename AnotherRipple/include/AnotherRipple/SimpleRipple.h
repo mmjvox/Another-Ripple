@@ -1,21 +1,18 @@
 #ifndef SIMPLERIPPLE_H
 #define SIMPLERIPPLE_H
 
-
 #include "AnotherRippleBase.h"
 
 namespace AnotherRipple {
+/// Classic expanding, fading circle.
 class SimpleRipple : public AnotherRippleBase
 {
+    Q_OBJECT
 public:
-    SimpleRipple(QQuickItem *parent = 0);
-    void paint(QPainter *painter) override;
+    explicit SimpleRipple(QQuickItem *parent = nullptr) : AnotherRippleBase(parent) {}
 
-
-private:
-    const double mAlfaRatio = 128;
-    double alfa_calc(double &radius) const;
-
+protected:
+    void paintRipple(QPainter *painter, const QPointF &center, qreal radius, qreal progress) override;
 };
 }
 #endif // SIMPLERIPPLE_H

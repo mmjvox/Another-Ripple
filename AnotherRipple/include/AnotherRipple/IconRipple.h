@@ -1,45 +1,36 @@
 #ifndef ICONRIPPLE_H
 #define ICONRIPPLE_H
 
-
-#include "AnotherRippleBase.h"
+#include "ImageRippleBase.h"
 
 namespace AnotherRipple {
-class IconRipple : public AnotherRippleBase
+/// A tinted icon grows from the press point while fading, optionally spinning.
+class IconRipple : public ImageRippleBase
 {
-    Q_PROPERTY(QString imageSource READ getImageSource WRITE setImageSource NOTIFY imageSourceChanged)
-    Q_PROPERTY(int bounce READ getBounce WRITE setBounce NOTIFY bounceChanged)
     Q_OBJECT
+    Q_PROPERTY(Bounce bounce READ bounce WRITE setBounce NOTIFY bounceChanged)
 public:
     enum Bounce
     {
-        None=-1,
-        ClockWise=1,
+        None = -1,
+        ClockWise = 1,
         Counter_ClockWise
     };
-    Q_ENUMS(Bounce)
+    Q_ENUM(Bounce)
 
-    IconRipple(QQuickItem *parent = 0);
-    void paint(QPainter *painter) override;
+    explicit IconRipple(QQuickItem *parent = nullptr) : ImageRippleBase(parent) {}
 
-    void setCircleColor(QString colorSTR) override;
-
-    void setImageSource(QString source);
-    QString getImageSource();
-
-    int getBounce();
-    void setBounce(int newBounce);
+    Bounce bounce() const { return m_bounce; }
+    void setBounce(Bounce bounce);
 
 signals:
-    void imageSourceChanged();
     void bounceChanged();
 
+protected:
+    void paintRipple(QPainter *painter, const QPointF &center, qreal radius, qreal progress) override;
+
 private:
-    QImage mImage;
-    double rotate_calc(double &radius) const;
-    double opacity_calc(double &radius) const;
-    void tintImage();
-    int mBounce=-1;
+    Bounce m_bounce = None;
 };
 }
 #endif // ICONRIPPLE_H

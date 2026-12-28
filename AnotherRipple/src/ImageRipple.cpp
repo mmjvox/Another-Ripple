@@ -1,104 +1,36 @@
 #include "ImageRipple.h"
 
+#include <QPainter>
+#include <QPainterPath>
+
 namespace AnotherRipple {
-ImageRipple::ImageRipple(QQuickItem *parent) : AnotherRippleBase(parent)
+
+void ImageRipple::paintRipple(QPainter *painter, const QPointF &center, qreal radius, qreal progress)
 {
-}
-
-void ImageRipple::paint(QPainter *painter)
-{
-    if(clipRadius>0 || xClipRadius>0 || yClipRadius>0)
-    {
-        QPainterPath path;
-        path.addRoundedRect(QRectF(0, 0, this->width(), this->height()), xClipRadius>0?xClipRadius:clipRadius , yClipRadius>0?yClipRadius:clipRadius );
-//        painter->setClipPath(path);
-    }
-
-//    painter->setPen(Qt::NoPen);
-
-    QVectorIterator<std::tuple<qreal,qreal,unsigned int>> i(startPoses);
-    int index=0;
-    while (i.hasNext()){
-        auto pos = i.next();
-            double radius= std::get<2>(pos);
-
-            auto newalfa = opacity_calc(radius);
-
-            if(newalfa<1)
-            {
-                painter->setOpacity(newalfa);
-            }
-            else
-            {
-                startPoses.remove(index);
-                continue;
-            }
-
-            QRectF targetRect(devide2(std::get<0>(pos),radius), devide2(std::get<1>(pos),radius), multipl2(radius), multipl2(radius));
-            QRectF sourceRect(0,0, mImage.width(), mImage.height());
-            painter->drawImage(targetRect, mImage, sourceRect);
-
-
-            std::get<2>(pos)=radius+4;
-            startPoses.replace(index,pos);
-            index++;
-    }
-    endPaint();
-}
-
-void ImageRipple::setCircleColor(QString colorSTR)
-{
-    circleColor = colorSTR;
-    tintImage();
-    emit colorChanged();
-}
-
-
-QString ImageRipple::getImageSource()
-{
-    return "undefined";
-}
-
-void ImageRipple::setImageSource(QString source)
-{
-    if(mImage.load(source))
-    {
-        auto format = mImage.format();
-        if (format != QImage::Format_ARGB32 && format != QImage::Format_ARGB32_Premultiplied)
-        {
-            format = QImage::Format_ARGB32_Premultiplied;
-            mImage = mImage.convertToFormat(format);
-        }
-        tintImage();
-        emit imageSourceChanged();
-    }
-}
-
-void ImageRipple::tintImage()
-{
-    if(mImage.isNull())
-    {
+    const QImage &img = tintedImage();
+    if (img.isNull() || radius <= 0)
         return;
+
+    QPainterPath circle;
+    circle.addEllipse(center, radius, radius);
+    painter->setClipPath(circle, Qt::IntersectClip);
+    painter->setRenderHint(QPainter::SmoothPixmapTransform);
+    painter->setOpacity(1.0 - progress);
+
+    // Aspect-crop the image to the item.
+    const QRectF target(0, 0, width(), height());
+    QRectF source(0, 0, img.width(), img.height());
+    const qreal targetRatio = target.width() / target.height();
+    if (source.width() / source.height() > targetRatio) {
+        const qreal w = source.height() * targetRatio;
+        source.setX((source.width() - w) / 2);
+        source.setWidth(w);
+    } else {
+        const qreal h = source.width() / targetRatio;
+        source.setY((source.height() - h) / 2);
+        source.setHeight(h);
     }
-
-    QImage baseLayer(mImage.size(), QImage::Format_ARGB32_Premultiplied);
-    baseLayer.fill(circleColor);
-
-    QPainter layerPainter(&baseLayer);
-    QRectF sourceRect(mImage.rect());
-
-//    QImage maskLayer = mImage.createAlphaMask();
-//    maskLayer.setAlphaChannel(mImage.alphaChannel());
-//    layerPainter.drawImage(sourceRect,maskLayer);
-
-    layerPainter.setOpacity(0.9);
-    layerPainter.drawImage(sourceRect,mImage);
-    layerPainter.end();
-    mImage = baseLayer;
+    painter->drawImage(target, img, source);
 }
 
-double ImageRipple::opacity_calc(double &radius) const
-{
-    return (1-(radius*0.01));
-}
 }

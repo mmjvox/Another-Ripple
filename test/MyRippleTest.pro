@@ -1,6 +1,6 @@
 QT += quick gui
 
-CONFIG += c++11
+CONFIG += c++17
 
 include($$PWD/../AnotherRipple/AnotherRipple.pri)
 

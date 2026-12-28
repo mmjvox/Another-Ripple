@@ -1,30 +1,19 @@
 #ifndef IMAGERIPPLE_H
 #define IMAGERIPPLE_H
 
-
-#include "AnotherRippleBase.h"
+#include "ImageRippleBase.h"
 
 namespace AnotherRipple {
-class ImageRipple : public AnotherRippleBase
+/// The image (tinted with `color`) is revealed through a growing circle,
+/// scaled to fill the item (aspect-crop), and fades out.
+class ImageRipple : public ImageRippleBase
 {
-    Q_PROPERTY(QString imageSource READ getImageSource WRITE setImageSource NOTIFY imageSourceChanged)
     Q_OBJECT
 public:
-    ImageRipple(QQuickItem *parent = 0);
-    void paint(QPainter *painter) override;
+    explicit ImageRipple(QQuickItem *parent = nullptr) : ImageRippleBase(parent) {}
 
-    void setCircleColor(QString colorSTR) override;
-
-    void setImageSource(QString source);
-    QString getImageSource();
-
-signals:
-    void imageSourceChanged();
-
-private:
-    QImage mImage;
-    double opacity_calc(double &radius) const;
-    void tintImage();
+protected:
+    void paintRipple(QPainter *painter, const QPointF &center, qreal radius, qreal progress) override;
 };
 }
 #endif // IMAGERIPPLE_H

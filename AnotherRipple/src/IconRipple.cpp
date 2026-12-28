@@ -1,123 +1,38 @@
 #include "IconRipple.h"
 
+#include <QPainter>
+#include <algorithm>
+
 namespace AnotherRipple {
-IconRipple::IconRipple(QQuickItem *parent) : AnotherRippleBase(parent)
+
+void IconRipple::setBounce(Bounce bounce)
 {
-}
-
-void IconRipple::paint(QPainter *painter)
-{
-    if(clipRadius>0 || xClipRadius>0 || yClipRadius>0)
-    {
-        QPainterPath path;
-        path.addRoundedRect(QRectF(0, 0, this->width(), this->height()), xClipRadius>0?xClipRadius:clipRadius , yClipRadius>0?yClipRadius:clipRadius );
-//        painter->setClipPath(path);
-    }
-
-//    painter->setPen(Qt::NoPen);
-
-    QVectorIterator<std::tuple<qreal,qreal,unsigned int>> i(startPoses);
-    int index=0;
-    while (i.hasNext()){
-        auto pos = i.next();
-            double radius= std::get<2>(pos);
-
-            auto newalfa = opacity_calc(radius);
-
-            if(newalfa<0)
-            {
-                startPoses.remove(index);
-                continue;
-            }
-            else
-            {
-                painter->setOpacity(newalfa);
-            }
-
-            auto transformedImg = mImage.transformed(QMatrix().rotate(rotate_calc(radius)));
-
-            QRectF targetRect(devide2(std::get<0>(pos),radius), devide2(std::get<1>(pos),radius), multipl2(radius), multipl2(radius));
-            QRectF sourceRect(0,0, transformedImg.width(), transformedImg.height());
-            painter->drawImage(targetRect, transformedImg, sourceRect);
-
-
-            std::get<2>(pos)=radius+4;
-            startPoses.replace(index,pos);
-            index++;
-    }
-    endPaint();
-}
-
-void IconRipple::setCircleColor(QString colorSTR)
-{
-    circleColor = colorSTR;
-    tintImage();
-    emit colorChanged();
-}
-
-
-QString IconRipple::getImageSource()
-{
-    return "undefined";
-}
-
-void IconRipple::setImageSource(QString source)
-{
-    if(mImage.load(source))
-    {
-        auto format = mImage.format();
-        if (format != QImage::Format_ARGB32 && format != QImage::Format_ARGB32_Premultiplied)
-        {
-            format = QImage::Format_ARGB32_Premultiplied;
-            mImage = mImage.convertToFormat(format);
-        }
-        tintImage();
-        emit imageSourceChanged();
-    }
-}
-
-void IconRipple::tintImage()
-{
-    if(mImage.isNull())
-    {
+    if (m_bounce == bounce)
         return;
+    m_bounce = bounce;
+    emit bounceChanged();
+    update();
+}
+
+void IconRipple::paintRipple(QPainter *painter, const QPointF &center, qreal radius, qreal progress)
+{
+    const QImage &img = tintedImage();
+    if (img.isNull() || radius <= 0)
+        return;
+
+    painter->setRenderHint(QPainter::SmoothPixmapTransform);
+    painter->setOpacity(1.0 - progress);
+    painter->translate(center);
+    switch (m_bounce) {
+    case ClockWise:         painter->rotate(90.0 * progress);  break;
+    case Counter_ClockWise: painter->rotate(-90.0 * progress); break;
+    case None:              break;
     }
 
-    QPainter pixmapPainter(&mImage);
-    pixmapPainter.setCompositionMode(QPainter::CompositionMode_SourceAtop);
-    pixmapPainter.fillRect(mImage.rect(), circleColor);
-    pixmapPainter.end();
-}
-
-double IconRipple::opacity_calc(double &radius) const
-{
-    return (1-(radius*0.01));
-}
-double IconRipple::rotate_calc(double &radius) const
-{
-    switch (mBounce) {
-    case ClockWise:
-        return radius;
-    case Counter_ClockWise:
-        return -radius;
-    case None:
-    default:
-        return 0;
-    }
-}
-
-int IconRipple::getBounce()
-{
-    return mBounce;
-}
-
-void IconRipple::setBounce(int newBounce)
-{
-    if(mBounce!=newBounce)
-    {
-        mBounce=newBounce;
-        emit bounceChanged();
-    }
+    // Fit the icon into the (2*radius) square, keeping its aspect ratio.
+    const qreal scale = 2 * radius / std::max(img.width(), img.height());
+    const QSizeF size(img.width() * scale, img.height() * scale);
+    painter->drawImage(QRectF(QPointF(-size.width() / 2, -size.height() / 2), size), img);
 }
 
 }

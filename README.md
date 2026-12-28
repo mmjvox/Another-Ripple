@@ -96,6 +96,9 @@ Lifetime of one ripple in milliseconds (default 600).
 `bounce`
 (IconRipple) `IconRipple.None`, `ClockWise` or `Counter_ClockWise`.
 
+`clipToParent`
+`true` by default. When no clip radius is set explicitly, the ripple is rounded with the `radius` of its parent (e.g. a `Rectangle`) and follows changes to it, so a ripple inside a rounded `Rectangle` needs no extra setup. Set it to `false` to disable.
+
 `clipRadius`
 This property sets radius of Ripple Area to prevent painting out of corner.
 
@@ -105,7 +108,7 @@ This property sets only x in clipRadius property specially.
 `yClipRadius`
 This property sets only y in clipRadius property specially.
 
-*node:* by default clipRadius sets both x and y
+*note:* by default clipRadius sets both x and y. Setting any of them (even to 0) overrides `clipToParent`. The corners are anti-aliased.
 
 *signals:* `stop()` is emitted when the last running ripple finishes.
 

@@ -4,6 +4,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QRectF>
+#include <QVariant>
 #include <QtMath>
 #include <algorithm>
 
@@ -27,6 +28,7 @@ AnotherRippleBase::AnotherRippleBase(QQuickItem *parent) : QQuickPaintedItem(par
     setAntialiasing(true);
     setAcceptedMouseButtons(Qt::LeftButton);
 
+    trackParentRadius(parent);
     m_clock.start();
     m_timer.setTimerType(Qt::PreciseTimer);
     m_timer.setInterval(kFrameIntervalMs);
@@ -89,14 +91,6 @@ void AnotherRippleBase::paint(QPainter *painter)
 
     painter->setPen(Qt::NoPen);
 
-    if (m_clipRadius > 0 || m_xClipRadius > 0 || m_yClipRadius > 0) {
-        QPainterPath path;
-        path.addRoundedRect(bounds,
-                            m_xClipRadius > 0 ? m_xClipRadius : m_clipRadius,
-                            m_yClipRadius > 0 ? m_yClipRadius : m_clipRadius);
-        painter->setClipPath(path);
-    }
-
     const qreal now = nowMs();
     for (const Ripple &r : std::as_const(m_ripples)) {
         const qreal t = (now - r.startMs) / m_duration;
@@ -115,6 +109,71 @@ void AnotherRippleBase::paint(QPainter *painter)
         paintRipple(painter, r.pos, radius, t);
         painter->restore();
     }
+
+    // Round the corners by erasing them instead of using a clip path:
+    // a clip path is not antialiased by the raster engine, this is.
+    const QSizeF radii = effectiveClipRadii();
+    if (radii.width() > 0 || radii.height() > 0) {
+        // Qt only composites inside the filled shape, so erase what lies
+        // *outside* the rounded rectangle (the four corners) with Clear.
+        QPainterPath rounded;
+        rounded.addRoundedRect(bounds, radii.width(), radii.height());
+        QPainterPath corners;
+        corners.addRect(bounds.adjusted(-1, -1, 1, 1));
+        painter->setRenderHint(QPainter::Antialiasing);
+        painter->setCompositionMode(QPainter::CompositionMode_Clear);
+        painter->fillPath(corners.subtracted(rounded), Qt::black);
+    }
+}
+
+QSizeF AnotherRippleBase::effectiveClipRadii() const
+{
+    qreal x = m_xClipRadiusSet ? m_xClipRadius : m_clipRadius;
+    qreal y = m_yClipRadiusSet ? m_yClipRadius : m_clipRadius;
+    const bool anySet = m_clipRadiusSet || m_xClipRadiusSet || m_yClipRadiusSet;
+
+    if (!anySet && m_clipToParent && m_trackedParent) {
+        const QVariant r = m_trackedParent->property("radius");
+        if (r.canConvert<qreal>())
+            x = y = std::max<qreal>(0, r.toReal());
+    }
+    // An unset axis follows the other explicitly set one.
+    if (m_xClipRadiusSet && !m_yClipRadiusSet && !m_clipRadiusSet) y = x;
+    if (m_yClipRadiusSet && !m_xClipRadiusSet && !m_clipRadiusSet) x = y;
+    return {x, y};
+}
+
+void AnotherRippleBase::itemChange(ItemChange change, const ItemChangeData &value)
+{
+    QQuickPaintedItem::itemChange(change, value);
+    if (change == ItemParentHasChanged)
+        trackParentRadius(value.item);
+}
+
+void AnotherRippleBase::trackParentRadius(QQuickItem *parent)
+{
+    QObject::disconnect(m_parentRadiusConn);
+    m_trackedParent = parent;
+    if (parent) {
+        const QMetaObject *mo = parent->metaObject();
+        const int pi = mo->indexOfProperty("radius");
+        const int si = metaObject()->indexOfSlot("parentRadiusChanged()");
+        if (pi >= 0 && mo->property(pi).hasNotifySignal() && si >= 0)
+            m_parentRadiusConn = QObject::connect(parent, mo->property(pi).notifySignal(),
+                                                  this, metaObject()->method(si));
+    }
+    update();
+}
+
+void AnotherRippleBase::parentRadiusChanged()
+{
+    update();
+}
+
+void AnotherRippleBase::setClipToParent(bool enable)
+{
+    updateIfChanged(m_clipToParent, enable, this, &AnotherRippleBase::clipToParentChanged);
+    update();
 }
 
 void AnotherRippleBase::setColor(const QColor &color)
@@ -129,18 +188,21 @@ void AnotherRippleBase::setAcceptEvent(bool accept)
 
 void AnotherRippleBase::setClipRadius(qreal radius)
 {
+    m_clipRadiusSet = true;
     updateIfChanged(m_clipRadius, std::max<qreal>(0, radius), this, &AnotherRippleBase::clipRadiusChanged);
     update();
 }
 
 void AnotherRippleBase::setXClipRadius(qreal radius)
 {
+    m_xClipRadiusSet = true;
     updateIfChanged(m_xClipRadius, std::max<qreal>(0, radius), this, &AnotherRippleBase::xClipRadiusChanged);
     update();
 }
 
 void AnotherRippleBase::setYClipRadius(qreal radius)
 {
+    m_yClipRadiusSet = true;
     updateIfChanged(m_yClipRadius, std::max<qreal>(0, radius), this, &AnotherRippleBase::yClipRadiusChanged);
     update();
 }

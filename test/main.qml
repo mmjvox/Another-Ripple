@@ -42,7 +42,6 @@ Window {
             anchors.fill: parent
             color: "#50ffa070"
             acceptEvent: true
-            clipRadius: parent.radius
         }
     }
 
@@ -63,7 +62,6 @@ Window {
             anchors.fill: parent
             color: "#50ffa070"
             acceptEvent: true
-            clipRadius: parent.radius
         }
     }
 
@@ -73,7 +71,6 @@ Window {
         IconRipple {
             anchors.fill: parent
             color: "#d4ff47"
-            clipRadius: parent.radius
             imageSource: "qrc:/star.png"
             bounce: IconRipple.ClockWise
         }
@@ -85,7 +82,6 @@ Window {
         ImageRipple {
             anchors.fill: parent
             color: "#50d4ff47"
-            clipRadius: parent.radius
             imageSource: "qrc:/photo.png"
         }
     }
@@ -96,7 +92,6 @@ Window {
         IconRipple {
             anchors.fill: parent
             color: "#50ffa070"
-            clipRadius: parent.radius
             acceptEvent: true
             imageSource: "qrc:/star.png"
             bounce: IconRipple.ClockWise
@@ -109,7 +104,6 @@ Window {
         IconRipple {
             anchors.fill: parent
             color: "#50ffa070"
-            clipRadius: parent.radius
             acceptEvent: true
             imageSource: "qrc:/star.png"
             bounce: IconRipple.Counter_ClockWise

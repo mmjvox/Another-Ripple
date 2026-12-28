@@ -3,7 +3,7 @@ import QtQuick.Controls
 import AnotherRipple 1.0
 
 Window {
-    width: 640
+    width: 840
     height: 480
     visible: true
     title: "My Ripple"
@@ -16,10 +16,20 @@ Window {
     }
 
     Button {
-        x: 400; y: 40
-        width: 100; height: 60
+        x: 270; y: 60
+        width: 96; height: 60
         text: "Button"
         background: Rectangle { color: "#ebebeb" }
+        SimpleRipple {
+            anchors.fill: parent
+            color: "#7988eb"
+        }
+    }
+
+    Rectangle {
+        x: 374; y: 60
+        width: 96; height: 60
+        color: "#ebebeb"
         SimpleRipple {
             anchors.fill: parent
             color: "#7988eb"
@@ -41,6 +51,7 @@ Window {
         SimpleRipple {
             anchors.fill: parent
             color: "#50ffa070"
+            acceptEvent: true
             xClipRadius: parent.radius - 10
             yClipRadius: parent.radius
         }
@@ -76,6 +87,32 @@ Window {
             color: "#50d4ff47"
             clipRadius: parent.radius
             imageSource: "qrc:/photo.png"
+        }
+    }
+
+    Card {
+        x: 270; y: 259; radius: 5
+        Text { text: "clockwise"; anchors.centerIn: parent }
+        IconRipple {
+            anchors.fill: parent
+            color: "#50ffa070"
+            clipRadius: parent.radius
+            acceptEvent: true
+            imageSource: "qrc:/star.png"
+            bounce: IconRipple.ClockWise
+        }
+    }
+
+    Card {
+        x: 270; y: 359; radius: 5
+        Text { text: "counter clockwise"; anchors.centerIn: parent }
+        IconRipple {
+            anchors.fill: parent
+            color: "#50ffa070"
+            clipRadius: parent.radius
+            acceptEvent: true
+            imageSource: "qrc:/star.png"
+            bounce: IconRipple.Counter_ClockWise
         }
     }
 }
